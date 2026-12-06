@@ -18,7 +18,15 @@ def main() -> int:
     ap.add_argument("path", type=Path)
     args = ap.parse_args()
     lines = [x for x in args.path.read_text(encoding="utf-8").splitlines() if x.strip() and not x.lstrip().startswith("#")]
-    records = [json.loads(line) for line in lines]
+    records = []
+    damaged = 0
+    for line in lines:
+        try:
+            records.append(json.loads(line))
+        except json.JSONDecodeError:
+            damaged += 1
+    if damaged:
+        print(f"警告：{args.path} 有 {damaged} 行无法解析，已跳过", file=sys.stderr)
     s = summarize(records)
     print(json.dumps(s, ensure_ascii=False, indent=2))
     for r in records:
